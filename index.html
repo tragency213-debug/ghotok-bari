@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ঘটক বাড়ি - বড়লেখা</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-pink-50 min-h-screen p-4">
+<div class="max-w-md mx-auto">
+<h1 class="text-3xl font-bold text-center text-pink-700">💍 ঘটক বাড়ি - বড়লেখা</h1>
+<p id="status" class="text-center mt-2 bg-white p-2 rounded">কানেক্ট হচ্ছে...</p>
+
+<div class="bg-white p-4 rounded mt-4">
+<h2 class="font-bold">অ্যাকাউন্ট খুলুন / লগইন</h2>
+<input id="email" class="w-full border p-2 mt-2 rounded" placeholder="ইমেইল">
+<input id="pass" type="password" class="w-full border p-2 mt-2 rounded" placeholder="পাসওয়ার্ড">
+<input id="name" class="w-full border p-2 mt-2 rounded" placeholder="আপনার নাম">
+<button onclick="signup()" class="w-full bg-pink-600 text-white p-2 mt-2 rounded">অ্যাকাউন্ট খুলুন</button>
+<button onclick="login()" class="w-full bg-green-600 text-white p-2 mt-2 rounded">লগইন</button>
+<button onclick="logout()" class="w-full bg-gray-500 text-white p-2 mt-2 rounded">লগআউট</button>
+<p id="msg" class="text-center mt-2 text-red-600"></p>
+</div>
+
+<div class="bg-white p-4 rounded mt-4">
+<h2 class="font-bold">প্রোফাইল যোগ করুন</h2>
+<input id="pname" class="w-full border p-2 mt-2 rounded" placeholder="পাত্র / পাত্রীর নাম">
+<input id="page" class="w-full border p-2 mt-2 rounded" placeholder="বয়স">
+<input id="parea" class="w-full border p-2 mt-2 rounded" placeholder="এলাকা - বড়লেখা">
+<button onclick="addProfile()" class="w-full bg-blue-600 text-white p-2 mt-2 rounded">প্রোফাইল সেভ করুন</button>
+</div>
+
+<div class="bg-white p-4 rounded mt-4">
+<h2 class="font-bold">লাইভ প্রোফাইল</h2>
+<div id="list" class="mt-2">লোড হচ্ছে...</div>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyACsaIkf9yZ5FIQqQt43ps3JUFSFqfjPyU",
+  authDomain: "ghotok-bari-barlekha.firebaseapp.com",
+  projectId: "ghotok-bari-barlekha",
+  storageBucket: "ghotok-bari-barlekha.firebasestorage.app",
+  messagingSenderId: "654873097935",
+  appId: "1:654873097935:web:733392830e9c6dde72e9ba",
+  measurementId: "G-NW7YL5B33R"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const status = document.getElementById('status');
+const list = document.getElementById('list');
+
+// Live listen - error hole atke thakbe na
+try {
+  const q = query(collection(db, "profiles"), orderBy("createdAt", "desc"));
+  onSnapshot(q, (snap) => {
+    status.innerHTML = "🟢 লাইভ কানেক্টেড - প্রোফাইল: " + snap.size + " টা";
+    status.style.color = "green";
+    if (snap.empty) { list.innerHTML = "এখনো কোনো প্রোফাইল নাই।"; return; }
+    let h = "";
+    snap.forEach(d => { const p = d.data(); h += `<div class="border p-2 mt-2 rounded"><b>${p.name || ''}</b> - বয়স: ${p.age || ''} - ${p.area || ''}</div>`; });
+    list.innerHTML = h;
+  }, (err) => {
+    status.innerHTML = "🔴 কানেক্ট হয় নাই: " + err.message;
+    status.style.color = "red";
+    list.innerHTML = "এরর: " + err.message;
+  });
+} catch(e) {
+  status.innerHTML = "🔴 এরর: " + e.message;
+}
+
+window.signup = async () => {
+  try {
+    await createUserWithEmailAndPassword(auth, email.value, pass.value);
+    document.getElementById('msg').innerText = "অ্যাকাউন্ট হয়ে গেছে ✅";
+  } catch(e) { document.getElementById('msg').innerText = e.message; }
+};
+window.login = async () => {
+  try {
+    await signInWithEmailAndPassword(auth, email.value, pass.value);
+    document.getElementById('msg').innerText = "লগইন হয়ে গেছে ✅";
+  } catch(e) { document.getElementById('msg').innerText = e.message; }
+};
+window.logout = async () => { await signOut(auth); document.getElementById('msg').innerText = "লগআউট হয়ে গেছে"; };
+window.addProfile = async () => {
+  try {
+    await addDoc(collection(db, "profiles"), {
+      name: document.getElementById('pname').value,
+      age: document.getElementById('page').value,
+      area: document.getElementById('parea').value,
+      createdAt: Date.now()
+    });
+    alert("প্রোফাইল সেভ হয়ে গেছে ✅");
+  } catch(e) { alert(e.message); }
+};
+onAuthStateChanged(auth, (u) => {
+  if (u) document.getElementById('msg').innerText = "লগইন আছেন: " + u.email;
+});
+</script>
+</body>
+</html>
